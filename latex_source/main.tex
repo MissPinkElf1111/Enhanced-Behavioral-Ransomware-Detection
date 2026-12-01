@@ -469,20 +469,19 @@ Looking ahead over the next six months, four directions follow directly from the
 \section{Conclusion}
 DTBAD works from below-OS storage and memory access traces, so it needs no reading of operating-system semantics; within its training environment it detects WannaCry reliably, at 94.29\% accuracy and 100\% recall, and the expanded 86-feature set pushes the fused F1-score past the 23-feature baseline, 87.50\% against 77.78\%, yet storage-based detection carries most of the load while temporal scoring and score-level fusion add interpretability and steadier calibration rather than classification gain, and because the internal anomaly scores already separate benign from ransomware executions (ROC-AUC up to 100\% under storage-heavy weighting) the real ceiling is not model capacity but where the decision threshold sits and whether it holds across environments, where the false-positive rate climbed to 75\% as unbounded features drifted by orders of magnitude, so future work should pursue adaptive per-environment thresholds, more robust feature scaling, larger and more varied evaluation, and a fusion rule that respects evidence showing up in only one channel.
 
-\secbreak
+\clearpage
+\onecolumn
 \section*{Appendix A}
 \addcontentsline{toc}{section}{Appendix A}
 
-\begin{figure}[h]
+\begin{figure}[h!]
 \centering
-% Replace the framebox below with the real screenshot once the LaTeX source is
-% pushed to GitHub, e.g.:
-%   \includegraphics[width=\columnwidth]{figures/latex_source_github.png}
-\fbox{\parbox[c][5cm][c]{0.9\columnwidth}{\centering Screenshot of the \texttt{latex\_source/} directory in the group's GitHub repository goes here.}}
-\caption{The \texttt{latex\_source/} directory pushed to the group's GitHub repository.}
+\includegraphics[width=\textwidth]{figures/latex_source_github.png}
+\caption{The \texttt{latex\_source} directory in the project GitHub repository.}
 \label{fig:appendix}
 \end{figure}
 
+\twocolumn
 
 \secbreak
 \bibliographystyle{IEEEtran}

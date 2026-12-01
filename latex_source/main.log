@@ -500,8 +500,10 @@ File: figures/image8.png Graphic file (type bmp)
 
 
 ]
+File: figures/latex_source_github.png Graphic file (type bmp)
+<figures/latex_source_github.png>
 LaTeX Font Info:    Trying to load font information for T1+pcr on input line 48
-1.
+0.
  (t1pcr.fd
 File: t1pcr.fd 2001/06/04 font definitions for T1/pcr.
 ) [15
@@ -522,6 +524,7 @@ Before submitting the final camera ready copy, remember to:
 [16
 
 
+
 ] (main.aux)
 
 LaTeX Font Warning: Some font shapes were not available, defaults substituted.
@@ -529,4 +532,4 @@ LaTeX Font Warning: Some font shapes were not available, defaults substituted.
 Package rerunfilecheck Info: File `main.out' has not changed.
 (rerunfilecheck)             Checksum: 90156D4F1C459FF96A8A4A3BC1C8A90E;5056.
  )
-Output written on main.xdv (16 pages, 96892 bytes).
+Output written on main.xdv (16 pages, 96724 bytes).
