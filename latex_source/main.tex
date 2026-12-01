@@ -1,0 +1,491 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+% ---- packages ----
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+% Rubric: figure fonts and captions must be >= 10 pt. IEEEtran defaults to 8 pt,
+% so bump captions to the 10 pt body size.
+\usepackage[font=normalsize,labelsep=period]{caption}
+% IEEE table captions: "TABLE I" on its own line, title centered below it.
+% (Figures keep "Fig. N." inline via the period labelsep above.)
+\captionsetup[table]{labelsep=newline,justification=centering}
+\graphicspath{{figures/}}
+
+% IEEEtran sets the 3rd/4th heading levels (subsubsection "1)", paragraph "a)")
+% with ~zero space above/below, so they look cramped when nesting is deep. Re-add
+% vertical space while keeping IEEE's numbering and italic style. (Only the skips
+% change; the \@startsection number handling -- the "1)"/"a)" -- is preserved.)
+\makeatletter
+\renewcommand\subsubsection{\@startsection{subsubsection}{3}{\parindent}%
+  {1.6ex \@plus .4ex \@minus .2ex}%  space above (was ~0)
+  {0.7ex \@plus .2ex}%               space below -> heading on its own line
+  {\normalfont\normalsize\itshape}}
+\renewcommand\paragraph{\@startsection{paragraph}{4}{\parindent}%
+  {1.3ex \@plus .3ex \@minus .2ex}%
+  {0.6ex \@plus .2ex}%
+  {\normalfont\normalsize\itshape}}
+\makeatother
+
+% Rubric: each section must start on a new page. Set \secnewpagetrue to enforce
+% it (default), or \secnewpagefalse for a continuous IEEE flow with no page breaks.
+\newif\ifsecnewpage
+\secnewpagetrue
+\newcommand{\secbreak}{\ifsecnewpage\clearpage\fi}
+
+\begin{document}
+
+\title{Group 1: Beyond RanSMAP --- Enhanced Behavioral Ransomware\\Detection with Engineered Features and Score-Level Fusion}
+
+\author{%
+\IEEEauthorblockN{Obianuju Maryann Anaebo, Donghwan Jwa, Kashmin N. Wijayasekara, Junyi Yu}
+\IEEEauthorblockA{Fairleigh Dickinson University\\
+CSCI6806 Capstone Project\\
+Vancouver, British Columbia, Canada}%
+}
+
+\maketitle
+
+% Abstract typeset manually (not the IEEEtran abstract environment) so the body
+% is NOT bold and the word "Abstract" is NOT italic, per the professor's request.
+% Two paragraphs, no in-text citations, 10 pt (normalsize).
+{\normalfont\normalsize
+\noindent Abstract---Ransomware remains among the most damaging classes of malware. Defenses that run inside the operating system share its privilege level, so an attacker with administrator or kernel access can switch them off. This work examines behavioral detection from low-level storage and memory access traces collected below the operating system by a thin hypervisor, where no operating system semantics need to be interpreted. The study builds on two datasets for the WannaCry family, Ransomware Storage Access Patterns (RanSAP) and Ransomware Storage and Memory Access Patterns (RanSMAP). From these, the base 23-feature set is expanded to 86 engineered features over 0.1-second windows. Storage and memory channels are modeled independently with autoencoders, benchmarked against Isolation Forest baselines, and scored temporally across consecutive windows; the two channels are then fused at the score level into Dual-Trace Behavioral Anomaly Detection (DTBAD), whose threshold is calibrated on benign activity.
+
+\noindent On held-out executions, DTBAD detects every ransomware execution, reaching 94.29\% accuracy and 100\% recall, and the expanded features raise the fused F1-score from 77.78\% to 87.50\%. A fusion-weight sweep finds storage-heavy weighting optimal, yet on the small paired test set it matches the storage channel alone rather than exceeding it, and temporal scoring adds little once a decision is made. Evaluated in an external environment without retraining, the detector keeps recall high, but its false-positive rate climbs to 75\% as unbounded features drift by orders of magnitude. The remaining obstacle is therefore threshold calibration and cross-environment robustness, not model capacity.
+\par}
+\vspace{\baselineskip}
+
+\secbreak
+\section{Introduction}
+Ransomware encrypts a victim's files and demands payment for their recovery, and it remains one of the most damaging classes of malware \cite{ransap,ransmap}. Many deployed defences run inside the operating system (OS), observing file I/O, Application Programming Interface (API) calls, or system calls \cite{unveil}. Because these monitors share the privilege level of the malware they watch, an attacker with administrator or kernel privileges can disable or evade them. Hypervisor-based detection that collects raw low-level storage and memory access patterns, without interpreting OS semantics, adds a defence layer that stays effective even when the OS is compromised \cite{ransap,ransmap}.
+
+The Ransomware Storage Access Patterns (RanSAP) and Ransomware Storage and Memory Access Patterns (RanSMAP) datasets established this low-level approach, and their behavioural features are hand-crafted window statistics. RanSMAP extended RanSAP to include memory access patterns with a combined 5 storage and 18 memory features into a single input vector for each time window \cite{ransap,ransmap}. This project examines how different weights on separately generated storage and memory anomaly scores affect detection.
+
+It re-interprets and expands the feature set from 23 as explored by the RanSMAP study to 86 behavioural features. The motive is to capture more aspects of storage and memory behaviour. Ordinary file compression and ransomware encryption can produce high entropy writes, hence, complementary measurements can help differentiate ransomware from benign activities \cite{cryptolock}. It also analyses storage and memory access patterns separately and combines their anomaly scores.
+
+The project design extracted features from low-level traces of WannaCry and benign applications; this allowed the detector to analyse behaviour without relying on the guest OS. It grouped the activities into short time windows and calculated 26 storage features and 60 memory features. The storage and memory datasets are independently modelled on two autoencoders that produce anomaly scores which indicate the level of unusual benign activity in the dataset. They are compared with isolation forest as baseline models; anomaly scores are combined using weights on 35 test executions and a threshold is applied to each execution. The weights were adjusted to compare the scores and performance using storage, memory, and combinations of the two. Further analysis included an external evaluation on additional benign low-level traces, and ransomware traces such as LockBit and Ryuk to test the model on other dataset variants. The project evaluation is judged by accuracy, precision, recall, and F1-score.
+
+The following are the contributions of this project:
+
+\begin{itemize}
+\item Behavioural Feature Engineering: developed additional feature sets that consists of 86 total features; 60 memory features and 26 storage features from low-level traces.
+\item Model Design: Built and introduced a detector (DTBAD\_combined) that models storage and memory patterns separately and combines the anomaly scores that contain multiple time window activities.
+\item Fusion Weights Comparison: compared different fusion weights for storage and memory scores on 35 pair test executions to identify detection model performance.
+\item Baseline Comparison: compared results from two autoencoders with isolation forest baselines that indicate the number of false signals and WannaCry ransomware that was caught on each run.
+\end{itemize}
+
+\secbreak
+\section{Background}
+\subsection{Crypto-ransomware behavior as a low-level signal}
+Crypto-ransomware reads large volumes of user data, replaces it with encrypted content, and deletes the originals. Two of its properties show up at the hardware interface no matter how the process hides inside the operating system. Because encrypted output is close to random, the entropy of written blocks runs high, and the bulk read-then-write cycle drives sustained throughput across wide address ranges. The detector learns from these storage- and memory-level properties instead of from file names or API calls.
+
+\subsection{Hypervisor-based low-level trace collection}
+Defenses that run inside the operating system share the privilege level of the malware, so an attacker with administrator rights can switch them off. A thin hypervisor avoids this by recording raw storage (AT Attachment, ATA) and memory accesses below the operating system without reconstructing its internal structures, so monitoring continues even after the system is compromised, as illustrated in Fig.~\ref{fig:arch}. The RanSAP \cite{ransap} and RanSMAP \cite{ransmap} datasets were collected in exactly this way; every event carries a timestamp, addresses, an access size, and, where available, an entropy value. These raw events are aggregated into 0.1-second windows and summarized as behavioral features, one vector per window for each channel.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.72\columnwidth]{figures/image1.png}
+\caption{Below-OS BitVisor hypervisor intercepting storage (ATA) and memory (GPA) accesses and saving them as RanSAP and RanSMAP traces.}
+\label{fig:arch}
+\end{figure}
+
+\subsection{Behavioral feature extraction over time windows}
+Raw access events are too fine-grained and irregular to model directly. Aggregating them into fixed 0.1-second windows gives each channel a steady unit of comparison. Every window is then summarized by behavioral features: operation counts, byte totals, throughput, request sizes, address variance, read and write ratios, and write entropy. The result is one feature vector per window for storage and one for memory, and the ordering of the windows is preserved for the scoring stages that follow.
+
+\subsection{Autoencoder-based anomaly detection}
+An autoencoder passes its input through a narrow bottleneck and tries to rebuild it, as shown in Fig.~\ref{fig:ae}. Trained only on benign windows, it reproduces benign inputs with small error and ransomware windows poorly, so the reconstruction error itself becomes an anomaly score. Being unsupervised, the method fits a setting where labeled attacks are scarce. An Isolation Forest, which isolates unusual points with a few random splits, provides a classical baseline on the same features.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\columnwidth]{figures/image2.png}
+\caption{Autoencoder trained on benign data flags an execution as ransomware when its reconstruction error exceeds the benign threshold.}
+\label{fig:ae}
+\end{figure}
+
+\subsection{Temporal scoring, fusion, and thresholding}
+A temporal score averages the per-window errors over consecutive windows, so a sustained anomaly outweighs isolated noise. Score-level fusion, a weighted sum, then combines the normalized storage and memory scores while keeping each channel independent and interpretable. A threshold set at the 95th percentile of benign validation scores turns the fused value into a verdict. The resulting score reflects distance from learned benign behavior rather than a probability of maliciousness.
+
+\secbreak
+\section{Related Work}
+\subsection{Operating-system-level and semantics-based detection}
+Early behavioral detectors run inside the operating system. UNVEIL \cite{unveil}, ShieldFS \cite{shieldfs}, and Redemption \cite{redemption} monitor file I/O and API activity and remain influential; since they predate the last five years, they are noted here for context rather than examined in detail. Their shared limitation is structural: running at the same privilege level as the malware, they can be disabled by an attacker with administrator rights. Moving below the operating system addresses part of this, and hypervisor-based detectors that reconstruct operating system semantics take that route. RansomSpector \cite{ransomspector} introspects file and process activity from the hypervisor, while RansomTag \cite{ransomtag} adds tag-based, fine-grained data recovery. Both gain a vantage point beyond the reach of in-operating-system malware, but rebuilding structures such as processes and files re-exposes them to kernel-structure manipulation and adds introspection overhead.
+
+\subsection{Low-level storage and memory pattern detection}
+The most directly related line drops operating system semantics altogether and learns from raw access patterns. RanSAP \cite{ransap} released low-level storage traces and detected ransomware from five hand-crafted storage features with classical models; its signal is operating-system-agnostic and hard to evade, yet it covers storage only and reports no analysis of individual feature contributions. RanSMAP \cite{ransmap} extends this with eighteen memory features and a one-dimensional convolutional neural network (CNN) using long short-term memory (LSTM) layers, and its main contribution is evaluation across hardware configurations and concurrent applications. Because it concatenates storage and memory into one model, each modality's contribution is hidden, and the value of individual features is again left unmeasured. Other studies push on specific pieces: Hirano and Kobayashi \cite{hiranomem} show that low-level memory access alone is discriminative, Thummapudi et al. \cite{thummapudi} combine hardware and storage behavior for live detection, and Reategui et al. \cite{reategui} test cross-condition generalization in block storage, reporting that performance drops when the collection environment changes. This group works from realistic low-level data but generalizes poorly across hardware and collection setups, a weakness the external evaluation in this work also confirms.
+
+\subsection{Behavioral feature engineering and selection}
+A parallel line asks which behavioral features matter most. CryptoDrop \cite{cryptolock} combined entropy and file-activity indicators and is cited here as foundational work. More recently, Herrera-Silva and Hern\'{a}ndez-\'{A}lvarez \cite{herrera} curated fifty features from more than three hundred, XRan \cite{xran} added explainability over behavioral sequences, and FeSAD \cite{fesad} both selects features and adapts to concept drift. Together these give clear evidence that richer, well-chosen feature sets improve detection. They work on higher-level dynamic features, though, and address neither the low-level storage and memory setting nor the placement of the decision boundary, the two problems this work targets.
+
+\secbreak
+\section{Methodology}
+This work develops an independent behavioral ransomware detection framework inspired by RanSAP and RanSMAP \cite{ransap,ransmap}. The emphasis falls on time-window-based feature extraction and on unsupervised anomaly detection of storage and memory access patterns.
+
+The framework, Dual-Trace Behavioral Anomaly Detection (DTBAD), brings together Autoencoder-based anomaly detection, temporal anomaly analysis, and storage-memory score-level fusion. It comes in two forms. Original DTBAD flags abnormal behavior from the combined anomaly score, while Conservative DTBAD adds further confirmation requirements to cut down on false positives. The final objective is to evaluate the framework's detection effectiveness, reliability, and generalizability across different execution environments.
+
+\subsection{Materials}
+Development and evaluation draw on the publicly available RanSAP and RanSMAP datasets, both of which contain benign application behavior alongside ransomware behavior. Storage access traces from the two datasets are pooled for the storage detection component, and memory access traces from RanSMAP feed the memory detection component.
+
+\subsubsection{RanSAP Dataset}
+Three WannaCry workload variations were taken from RanSAP \cite{ransap,ransapgit}: WannaCry, WannaCry-largefiles, and WannaCry-w10dirs, all collected under Windows 7 across different storage configurations. Together they open up ransomware behavior across several storage setups and widen the behavioral diversity available for evaluation. The storage configurations are 120GB HDD, 120GB SSD, 250GB HDD, and 250GB SSD.
+
+Because RanSAP supplies only storage access traces, its selected ransomware datasets serve the storage detection component alone.
+
+\subsubsection{RanSMAP Dataset}
+RanSMAP \cite{ransmap,ransmapgit} is the primary dataset, since it carries both storage and memory access traces. From it, WannaCry ransomware and three benign applications (Firefox, Office, and Zip) were chosen to span a range of behavioral patterns.
+
+These datasets share one storage configuration (240 GB SSD) and one operating system (Windows 10 Enterprise LTSC), but differ in RAM so that behavioral variation across memory environments can be examined. The RAM configurations, all DDR4, are 1600MHz -- 8GB, 1600MHz -- 16GB, 1866MHz -- 8GB, 1866MHz -- 16GB, 2133MHz -- 8GB, and 2133MHz -- 16GB.
+
+Including datasets gathered under different hardware configurations lets the framework be tested against a broader range of behavioral patterns instead of a single hardware setup.
+
+\subsubsection{Additional Evaluation Datasets}
+Beyond the model development datasets, the evaluation also uses previously unused public datasets together with an independently collected dataset. The unused public datasets test whether the framework can catch unfamiliar behavior under comparable execution environments; the independently collected dataset probes how well it generalizes under different conditions, spanning operating systems, hardware, virtualization, and workloads. Neither of these datasets touches model training or threshold calibration, which keeps data from leaking and keeps the evaluation of detection effectiveness and generalizability fair.
+
+\subsection{Tools}
+Data processing, model development, and performance evaluation are all carried out in Python. The primary integrated development environment (IDE) is PyCharm 2025.2.4, with compatibility also tested on PyCharm 2026.2.3. The framework rests on four technical components summarized in Table~\ref{tab:tools}: the Autoencoder (AE), the Isolation Forest (IF), temporal anomaly detection, and Dual-Trace Behavioral Anomaly Detection (DTBAD).
+
+\begin{table}[t]
+\centering
+\caption{The Configuration and Purpose of Tools}
+\label{tab:tools}
+\begin{tabular}{>{\raggedright\arraybackslash}p{1.9cm}>{\raggedright\arraybackslash}p{2.1cm}>{\raggedright\arraybackslash}p{3.1cm}}
+\toprule
+\textbf{Component} & \textbf{Library or implementation} & \textbf{Purpose} \\
+\midrule
+Autoencoder (AE) & PyTorch 2.14.1 & Primary deep-learning anomaly detection model \\
+Isolation Forest (IF) & scikit-learn 1.9.1 & Traditional machine-learning baseline \\
+Temporal anomaly detection & Custom Python implementation & Analyze abnormal behavior across consecutive time windows \\
+Original DTBAD & Custom Python implementation & Combine storage and memory anomaly scores \\
+Conservative DTBAD & Custom Python implementation & Reduce potential false positives through additional detection confirmation \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The Autoencoder (AE) is the primary anomaly detection model; it learns normal behavioral patterns from benign application data and marks anomalies through reconstruction errors. The Isolation Forest (IF) identifies anomalies through randomized tree-based partitioning and serves as a baseline against which the Autoencoder is judged. Temporal anomaly detection analyzes anomaly scores across consecutive time windows to identify abnormal behavioral patterns over time. Dual-Trace Behavioral Anomaly Detection (DTBAD) combines the normalized temporal anomaly scores from the storage and memory models through score-level fusion; its two variants, Original and Conservative DTBAD, probe the trade-off between detection sensitivity and false-positive reduction. Temporal anomaly detection and DTBAD are implemented directly in Python, so they carry no separate external-library version numbers.
+
+\subsection{Approaches}
+The approach brings together deep-learning Autoencoders, temporal anomaly scoring, and storage-memory score-level fusion, with the Isolation Forest as a baseline. The goal is to catch previously unseen ransomware behavior by learning what benign activity looks like, without leaning on ransomware signatures. The methodology runs in four stages: data processing, model development, performance evaluation, and the ablation study.
+
+\subsubsection{Data Processing}
+Data processing transforms raw storage and memory access traces into structured datasets suitable for machine learning. First, the RanSAP, RanSMAP, and benign application datasets are inspected for file structures, column definitions, data types, and missing or invalid values. The comma-separated values (CSV) files are then consolidated by operation type, with dataset and execution identifiers kept intact. During cleaning, unused placeholder columns and invalid entropy measurements drop out of the feature calculations, though the underlying access events are retained. Finally, access events are aggregated into fixed, non-overlapping 0.1-second time windows, which yields 86 behavioral features in all: 26 for storage and 60 for memory.
+
+Storage features describe characteristics such as: read and write operation counts, data access volumes and throughput, request sizes and their statistical distributions, logical block address (LBA) access patterns, read and write operation ratios, and write entropy statistics.
+
+Memory features describe characteristics such as read, write, read-write, and execution operation counts, memory access volumes and operation ratios, memory access sizes and their statistical distributions, guest physical address (GPA) access patterns, memory entropy statistics, and memory page-type distributions.
+
+Storage and memory features are kept separate for independent model development and subsequent score-level fusion.
+
+Each execution carries a label, benign (0) or ransomware (1). These labels guide dataset partitioning, benign-data selection, threshold calibration, and evaluation; they are never fed to the models as inputs. Finally, the datasets are divided into three subsets using the proportions in Table~\ref{tab:split}.
+
+\begin{table}[t]
+\centering
+\caption{Dataset Split Configuration and Purpose}
+\label{tab:split}
+\begin{tabular}{>{\raggedright\arraybackslash}p{1.7cm}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{3.7cm}}
+\toprule
+\textbf{Dataset Subset} & \textbf{Proportion} & \textbf{Purpose} \\
+\midrule
+Training & 70\% & Model development \\
+Validation & 15\% & Model validation, score calibration, and threshold selection \\
+Testing & 15\% & Independent internal performance evaluation \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Splitting happens at the execution level, which prevents leakage between the training, validation, and testing subsets. Stratification keeps both benign and ransomware executions present in every subset, and assigning each execution consistently across the storage and memory datasets makes the later score-level fusion possible. A fixed random seed of 42 is set for reproducibility and for fair comparison across model evaluation and the ablation studies, not to tune performance. This stage produces structured, labeled behavioral datasets for independent storage and memory anomaly detection.
+
+\subsubsection{Model Development}
+Model development aims to learn normal system behavior and detect anomalies associated with ransomware activity.
+
+\paragraph{Autoencoder-Based Anomaly Detection}
+Two separate Autoencoders, one for storage and one for memory, act as the primary anomaly detection models. Each is trained on benign training data only, so that it learns what normal behavior looks like. Feature standardization uses the mean and standard deviation of the benign training data, and those same parameters are reused on every later dataset to keep preprocessing consistent and block data leakage. Behavioral patterns that are unfamiliar or abnormal tend to produce higher reconstruction errors, a possible sign of ransomware activity. The reconstruction-based anomaly score is computed with Mean Squared Error (MSE):
+
+\begin{equation}
+\text{Anomaly Score} = \frac{1}{n}\sum_{i=1}^{n}\left(x_i - \hat{x}_i\right)^2
+\end{equation}
+where $n$ represents the number of input features, $x_i$ represents the original input feature value, and $\hat{x}_i$ represents the reconstructed feature value.
+
+A higher reconstruction error points to a larger departure from the learned normal behavior, but it is not proof of ransomware on its own, since an unfamiliar benign workload can raise the error just as well.
+
+The same fixed seed of 42 is applied to Python, NumPy, and PyTorch, and deterministic operations are switched on wherever they are supported, all to improve reproducibility. Even so, identical results are not guaranteed across different hardware, software, or computing environments.
+
+\paragraph{Isolation Forest Baseline}
+Two Isolation Forest models, one for storage and one for memory, stand in as baselines for judging Autoencoder performance. An Isolation Forest spots anomalies through randomized partitioning, on the principle that abnormal observations usually take fewer partitions to isolate. Both models are trained on benign data alone, using the same dataset partitions and preprocessing as the Autoencoders. A fixed random state of 42 keeps the results reproducible under consistent experimental conditions. The comparison asks whether deep-learning anomaly detection actually gains anything over a traditional machine-learning approach.
+
+\paragraph{Temporal Anomaly Detection}
+Temporal anomaly detection looks at the Autoencoder scores across consecutive time windows, which tamps down unstable results and the false alarms that brief benign fluctuations can trigger. Window-level scores are rolled up to the execution level, so the signal reflects abnormal behavior sustained over time rather than a single isolated spike. The storage and memory temporal scores are computed separately and then normalized with validation-derived statistics, which puts them on comparable scales before score-level fusion.
+
+\paragraph{Original DTBAD}
+Original DTBAD is the primary storage-memory fusion strategy, drawing on both behavioral sources for a fuller read on possible ransomware activity. It fuses the normalized temporal scores from the storage and memory Autoencoders at equal weight. The combined anomaly score is given by:
+
+\begin{equation}
+S_{\mathrm{DTBAD}} = 0.5\,S_{\mathrm{storage}} + 0.5\,S_{\mathrm{memory}}
+\end{equation}
+where $S_{\mathrm{DTBAD}}$ represents the combined anomaly score, $S_{\mathrm{storage}}$ represents the normalized storage temporal anomaly score, and $S_{\mathrm{memory}}$ represents the normalized memory temporal anomaly score.
+
+Equal weights keep the storage and memory contributions balanced; other weightings are left to the ablation study.
+
+Original DTBAD labels an execution as ransomware once its combined anomaly score passes the calibrated threshold, which lets a strong anomaly in one modality make up for a weaker one in the other. Fusion applies only to executions that carry both storage and memory access traces.
+
+\paragraph{Conservative DTBAD}
+Even though Original DTBAD blends storage and memory behavior, an unusually high score from just one modality can dominate the combined value and trigger false positives. Conservative DTBAD is introduced to test whether extra confirmation requirements make detection more reliable.
+
+Conservative DTBAD reuses the same trained models, temporal scores, fusion weights, and calibrated thresholds as Original DTBAD. The difference is in the decision: an execution counts as ransomware only when all three of the following hold at once: the combined DTBAD anomaly score exceeds its detection threshold, the storage temporal anomaly score exceeds its corresponding storage detection threshold, and the memory temporal anomaly score exceeds its corresponding memory detection threshold.
+
+The detection rule can be expressed as:
+
+\begin{equation}
+\begin{aligned}
+\mathrm{Ransomware} \iff{} & (S_{\mathrm{DTBAD}} > T_{\mathrm{DTBAD}}) \ \text{AND}\\
+& (S_{\mathrm{storage}} > T_{\mathrm{storage}}) \ \text{AND}\\
+& (S_{\mathrm{memory}} > T_{\mathrm{memory}})
+\end{aligned}
+\end{equation}
+where $S_{\mathrm{DTBAD}}$ represents the combined normalized anomaly score, $S_{\mathrm{storage}}$ represents the storage temporal anomaly score before normalization, $S_{\mathrm{memory}}$ represents the memory temporal anomaly score before normalization, $T_{\mathrm{DTBAD}}$ represents the combined detection threshold, $T_{\mathrm{storage}}$ represents the storage temporal detection threshold, and $T_{\mathrm{memory}}$ represents the memory temporal detection threshold.
+
+An execution is flagged by Conservative DTBAD only when all three conditions are met. Demanding abnormal evidence from storage and memory alike is meant to hold down false positives. The cost is that this stricter rule can raise false negatives whenever ransomware shows a strong anomaly in only one modality. For that reason the two DTBAD strategies are evaluated apart, to bring out the trade-off between detection sensitivity and false-positive reduction.
+
+\paragraph{Anomaly Score Calibration and Threshold Selection}
+Calibration and threshold selection rely on the validation dataset alone, which keeps test data from leaking in. Each detection threshold is set at the 95th percentile of the matching benign validation score distribution, a value meant to capture the expected range of normal behavioral variation. The threshold rule is written as:
+
+\begin{equation}
+T = P_{95}\!\left(S_{\mathrm{benign}}\right)
+\end{equation}
+where $T$ represents the detection threshold, and $P_{95}$ represents the 95th percentile of the corresponding benign validation anomaly scores.
+
+An execution is judged anomalous once its score clears the relevant detection threshold, with the extra confirmation requirements layered on for Conservative DTBAD. Storage, memory, and combined DTBAD detection each get their own threshold.
+
+Throughout internal testing and the additional evaluation, every trained model, standardization parameter, normalization parameter, and detection threshold stays fixed, so that evaluation data never sways a detection decision. The model development stage ends with four trained machine-learning models and two DTBAD decision strategies: Storage Isolation Forest, Memory Autoencoder, Memory Isolation Forest, Original DTBAD, and Conservative DTBAD.
+
+Original DTBAD and Conservative DTBAD are score-processing and decision-making strategies rather than separately trained machine-learning models.
+
+\subsubsection{Performance Evaluation}
+Performance evaluation sets out to measure the framework's detection effectiveness, reliability, and generalizability. It runs in three scenarios: internal, same-environment, and cross-environment. In turn, these check whether the framework can tell benign behavior from ransomware, recognize unfamiliar executions under comparable conditions, and generalize to independently collected behavioral traces.
+
+\paragraph{Internal Performance Evaluation}
+Internal performance evaluation runs on the held-out testing subset taken from RanSAP and RanSMAP. The anomaly score distributions are examined to see whether benign and ransomware executions fall into distinguishable behavioral patterns. The detection methods compared are storage autoencoder, storage isolation forest, storage temporal anomaly detection, memory autoencoder, memory isolation forest, memory temporal anomaly detection, original DTBAD, and Conservative DTBAD.
+
+Detection performance is evaluated at the execution level using the following metrics: accuracy, precision, recall, F1-score, False-Positive Rate (FPR), False-Negative Rate (FNR), and Receiver Operating Characteristic -- Area Under the Curve (ROC-AUC), where continuous anomaly scores and both ground-truth classes are available.
+
+Confusion matrices, anomaly score distributions, ROC curves, and performance comparison reports supply the quantitative and visual evidence of detection effectiveness. Original DTBAD and Conservative DTBAD are set side by side to see how the extra confirmation requirements shift false positives and detection sensitivity. Because the two share the same continuous combined anomaly score, the comparison leans on classification-based metrics rather than ROC-AUC.
+
+\paragraph{Same-Environment Performance Evaluation}
+Same-environment evaluation uses previously unused datasets from the original studies, none of which appear in training, validation, or internal testing. The question it answers is whether the framework recognizes unfamiliar application behavior under comparable conditions, rather than simply recalling patterns from the development datasets. These additional datasets pass through the same preprocessing, feature extraction, standardization, anomaly scoring, and detection steps. Every trained model, calibration parameter, and detection threshold stays unchanged for the whole evaluation.
+
+\paragraph{Cross-Environment Performance Evaluation}
+Cross-environment evaluation turns to the independently collected dataset to gauge how well the framework generalizes across different operating systems, hardware configurations, virtualization environments, and workloads. This dataset runs through the same preprocessing, feature extraction, standardization, anomaly scoring, and detection steps. The trained models, calibration parameters, and detection thresholds all stay unchanged, and the predictions are checked against independently established ground-truth labels. Both Original and Conservative DTBAD are evaluated here. Setting the same-environment results against the cross-environment ones brings out how much environmental differences affect detection performance.
+
+\paragraph{Cross-Environment Generalization Analysis}
+Storage and memory access patterns can shift with hardware, operating system, virtualization environment, and workload. Such differences between the training and evaluation environments are called domain shifts. To gauge their effect, the feature distributions and anomaly scores from the additional evaluation datasets are compared against the training distributions. Drift is measured with standardized deviations, with attention to storage request sizes, the storage and memory address distributions, and the entropy statistics. The analysis asks whether environmental differences feed into false positives and false negatives. Drift on its own, though, cannot prove a direct causal link between an environmental factor and a wrong detection. Read together, the internal, same-environment, and cross-environment results speak to detection effectiveness and generalizability, to what temporal anomaly analysis contributes, to where storage-memory fusion helps and where it does not, and to the trade-off between Original and Conservative DTBAD.
+
+\subsubsection{Ablation Study}
+An ablation study weighs what the different feature configurations and score-level fusion weights actually contribute. The point is to see whether these design choices genuinely improve ransomware detection, or just add complexity.
+
+\paragraph{Behavioral Feature Selection}
+The first part of the ablation study looks at behavioral feature selection. It sets a paper-inspired set of 23 behavioral features against the expanded set of 86, as summarized in Table~\ref{tab:featcount}. Both configurations share the same execution-level dataset partitions, time-window size, model architecture, hyperparameters, random seed, and evaluation procedures. Each is trained on its own with the input dimension adjusted to match, and its detection thresholds are calibrated separately from the matching benign validation scores. Holding everything else steady this way isolates what the extra behavioral features add and shows whether feature expansion improves detection.
+
+\begin{table}[t]
+\centering
+\caption{Feature Counts: Paper-Inspired vs. Expanded Set}
+\label{tab:featcount}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Feature configuration} & \textbf{Storage} & \textbf{Memory} & \textbf{Total} \\
+\midrule
+Paper-inspired feature set & 5 & 18 & 23 \\
+Expanded feature set & 26 & 60 & 86 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Score-Level Fusion Weight Analysis}
+The second experiment examines how the storage-memory fusion weights affect DTBAD. DTBAD starts from equal weights, but storage and memory behavior may not pull equally on ransomware detection. Nine weight configurations are tested, stepping in 10-percentage-point increments from 10\% storage with 90\% memory all the way to 90\% storage with 10\% memory. The general score-level fusion formula is expressed as:
+
+\begin{equation}
+S_{\mathrm{DTBAD}} = w_{\mathrm{storage}} \cdot S_{\mathrm{storage}} + w_{\mathrm{memory}} \cdot S_{\mathrm{memory}}
+\end{equation}
+where $S_{\mathrm{DTBAD}}$ represents the combined anomaly score, $S_{\mathrm{storage}}$ represents the normalized storage temporal anomaly score, $S_{\mathrm{memory}}$ represents the normalized memory temporal anomaly score, $w_{\mathrm{storage}}$ represents the storage fusion weight, and $w_{\mathrm{memory}}$ represents the memory fusion weight.
+
+In every one of the nine configurations the storage and memory weights sum to 1. The underlying models stay put, while the combined detection threshold is recalibrated for each configuration from the same benign validation dataset, which keeps the comparison fair.
+
+The experiment asks whether favoring one modality over the other improves detection, pinpoints the best-performing weighting under these experimental conditions, and judges whether equal weighting strikes a reasonable balance. Taken as a whole, the ablation study gives quantitative evidence for what feature expansion and score-level fusion contribute and where they fall short, settling whether DTBAD earns its keep over simpler behavioral anomaly detection.
+
+\secbreak
+\section{Evaluation}
+\subsection{Internal Results}
+Thresholds for internal detection were fixed at the 95th percentile of the benign validation scores. The storage models ran against 56 executions, split evenly into 28 benign and 28 ransomware, while the memory models and DTBAD saw a smaller set of 35: 28 benign and seven ransomware. Because the two test sets differ in composition, a direct comparison across modalities is limited. Every metric is computed at the execution level, with thresholds derived from 27 benign validation executions. A trivial classifier that labels everything benign would still score 80\% accuracy across the 35 paired executions, yet catch none of the seven ransomware cases. Accuracy on its own is therefore misleading for this imbalanced subset, so recall, F1, and false-positive rate are reported alongside it.
+
+\paragraph{Internal Detection Performance}
+On storage, the Autoencoder was the stronger detector, with 96.55\% F1, 96.43\% accuracy, and 100\% recall, as shown in Fig.~\ref{fig:intperf}. The Isolation Forest came in lower at 92.59\% F1, though its precision was higher at 96.15\%; it produced only one false positive but missed three ransomware executions. The Autoencoder accepts that one extra false alarm in return for higher sensitivity.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/image3.png}
+\caption{Internal detection performance.}
+\label{fig:intperf}
+\end{figure}
+
+Memory results were weaker. The Autoencoder flagged four of the seven positive executions and the Isolation Forest flagged five, each at the cost of two false positives. Fusing the two signals helped: Original DTBAD caught all seven, again with two false positives, for 94.29\% accuracy, 77.78\% precision, 87.50\% F1, and a 7.14\% false-positive rate (2 of 28). The internal confusion matrices are shown in Fig.~\ref{fig:intcm}.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/image4.png}
+\caption{Internal confusion matrices.}
+\label{fig:intcm}
+\end{figure}
+
+\paragraph{Storage and Memory Behavioral Analysis}
+By ROC-AUC the gap between the modalities is clear, 99.49\% for the storage Autoencoder against 93.37\% for its memory counterpart. Temporal scoring did little here. It held F1 steady at 96.55\% on storage and 61.54\% on memory, adding no threshold-based gain in this configuration, and it pulled memory ROC-AUC down to 87.24\%. The memory Isolation Forest, at 95.41\% ROC-AUC and 71.43\% F1, beat the memory Autoencoder on both counts.
+
+Original DTBAD landed at 97.45\% ROC-AUC. Across the same 35 executions, its fusion recovered more true positives than either memory model on its own. The standalone storage test, which carries more ransomware executions, is not directly comparable on F1; the paired weight sweep in Section~V-C is the fair comparison. Two recorded runs report the equal-weight configuration slightly differently. The primary evaluation uses a 4.8266 threshold and 97.45\% ROC-AUC, while the separate weight-sweep run gives 98.47\% ROC-AUC at the same equal weighting but a 4.4326 threshold. F1 and recall match across both, yet the two are distinct outputs and should not be swapped for one another.
+
+\subsection{External Results}
+\paragraph{External Detection Performance}
+Eight more executions were put through the trained models, using the same feature scaling and calibrated thresholds with no retraining: four benign and four positively labelled. Of these, five come from unused public traces and three from independently collected benign traces, which map onto the same-environment and cross-environment scenarios set out in Section~IV. Pooled metrics come first, shown in Fig.~\ref{fig:extperf}, then a breakdown by source. Storage IF led on the pooled set, with 62.50\% accuracy, 75\% recall and 66.67\% F1. With only two false positives, it also held the lowest external false-positive rate among the methods, 50\%. Storage AE, Memory AE, the two temporal variants and Memory IF all landed at 60\% F1.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/image5.png}
+\caption{External detection performance.}
+\label{fig:extperf}
+\end{figure}
+
+Original DTBAD matched that 62.50\% accuracy and posted the highest external F1 at 72.73\%. It caught all four positively labelled executions, but three benign ones were flagged as well. That shift shows in the numbers: precision dropped from 77.78\% internally to 57.14\% externally, and the false-positive rate climbed from 7.14\% to 75\%.
+
+\paragraph{Same-Environment Results}
+The five public traces are Idle, LockBit, Ryuk, SDelete and WannaCry. Original DTBAD got all five right, the idle trace plus the four positively labelled ones (5/5). Conservative DTBAD held onto idle, LockBit and WannaCry but let Ryuk and SDelete through, for 3/5. Recall on this subset was therefore 100\% for Original and 50\% for Conservative, and neither raised a false positive on the lone benign trace. Transfer to these previously unused public traces looks promising, though a single benign sample is too thin to pin down a reliable false-positive rate.
+
+\paragraph{Cross-Environment Results}
+The independently collected traces, Firefox, Office and Zip, are all benign. Both DTBAD strategies flagged every one, a 100\% false-positive rate (3/3) on this subset. With no positively labelled executions here, ransomware recall cannot be estimated for the environment at all. The pooled 75\% false-positive rate reported earlier folds these three false alarms together with the one correctly classified public idle trace. Across this new environment the detector failed to recognize unfamiliar benign workloads, and its sensitivity to ransomware there remains untested.
+
+\paragraph{Original and Conservative DTBAD Comparison}
+Conservative DTBAD fires only when the combined score and both modality scores clear their thresholds. That stricter rule caught just two of the four positive executions, and it kept all three false positives anyway, as the confusion matrices in Fig.~\ref{fig:extcm} show. Both strategies marked Firefox, Office and Zip as positive and both read idle correctly. Where they parted was Ryuk and SDelete, which Conservative DTBAD missed: recall fell from 100\% to 50\%, F1 from 72.73\% to 44.44\%, and accuracy from 62.50\% to 37.50\%. SDelete is not itself a ransomware family, though it carries a positive label in this experiment.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/image6.png}
+\caption{External DTBAD confusion matrices.}
+\label{fig:extcm}
+\end{figure}
+
+The external false-negative rate rose from 0\% to 50\% as a result. The extra confirmation step could not rescue it, because the benign workloads were already producing anomalies in both modalities. The sample is small enough that the numbers move sharply: a single execution shifts accuracy by 12.5 percentage points, and a single positive execution shifts recall by 25. These results are preliminary for that reason and should not be read as stable population estimates.
+
+\paragraph{Cross-Environment Generalization and Feature Drift}
+Mean absolute standardized deviation captures how far external observations sit from the training mean, scaled by the fitted feature spread; it says nothing about maliciousness. The largest drift showed up in a few features, plotted in Fig.~\ref{fig:drift}: Firefox read-size variance at 528.67, Firefox memory write and read guest physical address (GPA) variance at 167.94 and 84.33, and Office memory write and read GPA variance at 280.11 and 265.39.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/image7.png}
+\caption{External feature drift.}
+\label{fig:drift}
+\end{figure}
+
+Two patterns stand out. Firefox drifts most in storage read-size variance, while both Firefox and Office drift in memory address variance. The address features track where in memory accesses land, whereas the request-size statistic tracks how much the access sizes vary. Hardware, virtualization or workload differences could all feed into deviations like these. Each Autoencoder learned to reconstruct benign feature vectors drawn from the original dataset. When an external vector has features that are strongly shifted after standardization, the model may reconstruct it badly even though the application is perfectly legitimate. The drift figures fit that account, but they cannot on their own pin down how much any single feature adds to the reconstruction error.
+
+Because the external anomaly scores range over several orders of magnitude, they are shown on a logarithmic axis in Fig.~\ref{fig:extscore}, with a dashed line at the fixed Original DTBAD threshold of 4.8266. Firefox, Office and Zip scored roughly 1.88 million, 5.39 million and 497,060 under Original DTBAD, orders of magnitude above the line. Idle, by contrast, came in at about 2.19 and was correctly called benign.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/image8.png}
+\caption{External DTBAD anomaly scores.}
+\label{fig:extscore}
+\end{figure}
+
+Since these benign applications outscored several of the positively labelled workloads, pushing a single global threshold up far enough to silence their false alarms would also start dropping genuine positives that score lower. The implication is that the relative ordering of anomaly scores shifts from one environment to the next, and no amount of threshold tuning on its own can put that right. The detector stayed sensitive to the chosen positive-labelled public traces, yet it could not reliably recognize the independently collected benign workloads. Between the high false-positive rate, the feature drift and the breakdown of dual confirmation, cross-environment robustness stands out as a central limitation of the work. Settling how sensitive detection really is under genuinely different collection conditions would take a larger cross-environment dataset, one that includes both benign and ransomware executions.
+
+\subsection{Ablation Study}
+Two feature sets went head to head on identical execution-level test partitions and 0.1-second windows: the 23 features inspired by the paper (5 storage, 18 memory) against an expanded set of 86 (26 storage, 60 memory). Each set had its own models, trained from scratch. Table~\ref{tab:ablfeat} lists the execution-level F1 and recall under equal-weight DTBAD fusion.
+
+\begin{table}[t]
+\centering
+\caption{Feature-Set Ablation (\%, Test Set)}
+\label{tab:ablfeat}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Method} & \textbf{F1 (23)} & \textbf{F1 (86)} & \textbf{Rec. (23)} & \textbf{Rec. (86)} \\
+\midrule
+Storage AE    & 51.28 & 96.55 & 35.71 & 100.00 \\
+Storage temp. & 51.28 & 96.55 & 35.71 & 100.00 \\
+Storage IF    & 84.00 & 92.59 & 75.00 & 89.29 \\
+Memory AE     & 53.33 & 61.54 & 57.14 & 57.14 \\
+Memory temp.  & 50.00 & 61.54 & 42.86 & 57.14 \\
+Memory IF     & 80.00 & 71.43 & 85.71 & 71.43 \\
+DTBAD         & 77.78 & 87.50 & 100.00 & 100.00 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Expanding the features lifted DTBAD F1 from 77.78\% to 87.50\%, a 9.72-point gain, and it halved the false positives from four to two while recall held at 100\%. The clearest beneficiary was Storage AE, whose recall jumped from 35.71\% all the way to 100\%; Memory IF went the other way, slipping from 85.71\% to 71.43\%. The larger set clearly fits the chosen AE pipeline, then, even if piling on features did not help every model. The split was held fixed, so there was no way to gauge how much the results wobble across random seeds.
+
+A separate experiment swept nine storage:memory ratios over the 35 paired executions, this time without retraining, with the full sweep listed in Table~\ref{tab:ablweight}. The most memory-heavy weighting (0.1:0.9) managed only 62.50\% F1, while equal weighting reached 87.50\%. From 0.7:0.3 up to 0.9:0.1 the ratios all tied at 87.50\% F1, 100\% recall and 100\% test ROC-AUC, which put the storage-heavy end on top.
+
+\begin{table}[t]
+\centering
+\caption{Fusion Weight Sweep (\%, Test Set)}
+\label{tab:ablweight}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Storage:Memory} & \textbf{Prec.} & \textbf{Rec.} & \textbf{F1} & \textbf{AUC} \\
+\midrule
+0.1:0.9 & 55.56 & 71.43 & 62.50 & 93.37 \\
+0.2:0.8 & 62.50 & 71.43 & 66.67 & 94.39 \\
+0.3:0.7 & 66.67 & 85.71 & 75.00 & 95.92 \\
+0.4:0.6 & 70.00 & 100.00 & 82.35 & 97.45 \\
+0.5:0.5 & 77.78 & 100.00 & 87.50 & 98.47 \\
+0.6:0.4 & 70.00 & 100.00 & 82.35 & 99.49 \\
+0.7:0.3 & 77.78 & 100.00 & 87.50 & 100.00 \\
+0.8:0.2 & 77.78 & 100.00 & 87.50 & 100.00 \\
+0.9:0.1 & 77.78 & 100.00 & 87.50 & 100.00 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Taken together, the two experiments back feature expansion, Storage AE most of all, without pointing to any single fusion ratio that wins everywhere.
+
+\secbreak
+\section{Discussion}
+Earlier work on RanSAP \cite{ransap} and RanSMAP \cite{ransmap} treats a low-level behavioral detector like this as one combined model and reports it as a whole. Breaking it into its parts, the separate storage and memory channels, the anomaly models, temporal scoring, and score-level fusion, shows that those parts carry very different weight. A handful of them, rather than the architecture as a whole, account for the result.
+
+Set against Isolation Forest baselines on the same features, the deep autoencoders earned their place on one channel but not the other. Storage favored the Autoencoder, which hit 96.55\% F1 and 99.49\% ROC-AUC against the Storage Isolation Forest's 92.59\% F1. Memory flipped the order: here the Isolation Forest led at 71.43\% F1 and 95.41\% ROC-AUC, while the Memory Autoencoder trailed at 61.54\% F1 and 93.37\% ROC-AUC. So the deep model paid off on storage alone, and a classical baseline turned out to be the better memory detector. The architecture cannot be assumed optimal on every channel.
+
+At the decision level, the two mechanisms built in for integration and stability added little. Over the paired set of 35 executions, equal-weight and storage-heavy fusion came out level with storage-only scoring on both F1 (87.50\%) and false positives (two); the only movement was in validation ROC-AUC, which climbed as high as 100\% against 94.44\% for storage alone. With just seven ransomware executions in the set, even that gap cannot be told apart reliably. Temporal scoring, for its part, left execution-level F1 where it was (96.55\% on storage, 61.54\% on memory) and actually dragged memory ROC-AUC down to 87.24\%. What these two buy, then, is interpretability and steadier calibration, not higher accuracy.
+
+A single thread ties the internal results together: the models are already pulling benign and ransomware executions apart cleanly, with ROC-AUC up at 99.49\% for the Storage Autoencoder and as high as 100\% for storage-heavy DTBAD. What is left over is not a shortfall in model capacity. The errors trace instead to where the fixed threshold is placed and, once outside the training environment, to how the ordering of scores shifts. The work to be done therefore shifts too, away from building stronger models and toward thresholds that carry over between environments.
+
+The external evaluation really asked two separate questions. The first, posed by previously unused public traces from the same environment: the detector still picked out ransomware families it had never seen and let idle activity pass, so detection did generalize to new families inside the training environment. The second, posed by benign applications gathered under a different environment: all three were flagged, and the false-positive rate climbed to 75\%. Tracing that back, the feature-drift analysis pointed to large deviations in storage request-size variance (528.67 for Firefox) and in the memory address statistics. The very features that had sharpened internal sensitivity, taking Storage Autoencoder recall from 35.71\% up to 100\%, are the unbounded ones that drift from one environment to the next, which makes feature expansion a double-edged move: it helps detection in-environment while baking in environment-specific behavior that does not carry over. Conservative DTBAD was no rescue here, since the benign workloads were already throwing anomalies in both modalities, so demanding storage-memory agreement changed nothing.
+
+A few limitations frame all of this. The internal storage and combined test sets are not the same size or composition, 56 executions against 35, so their metrics do not line up for a direct comparison. The external set is small enough that one misclassification moves accuracy by 12.5 points and recall by 25. SDelete carries a positive label even though it is not a ransomware family, which colors how the ransomware-specific external numbers should be read. And detection measured at the execution level says nothing about how early ransomware is caught, before it does real damage.
+
+Looking ahead over the next six months, four directions follow directly from these findings. First, adaptive, per-environment threshold calibration that recalibrates on a small benign sample from each new deployment, so the decision boundary tracks the local score distribution rather than a fixed global value. Second, more robust feature scaling or bounded feature definitions that limit how far unbounded variance features can drift across hardware and workloads. Third, a larger and more varied cross-environment dataset that includes both benign and ransomware executions, so cross-environment recall can actually be measured rather than left untested. Fourth, a fusion rule that respects strong single-channel evidence instead of demanding agreement across both channels, to recover the recall that Conservative DTBAD gives up. What the results establish, then, is experimental feasibility and a clear next bottleneck, not production-grade reliability.
+
+\secbreak
+\section{Conclusion}
+DTBAD works from below-OS storage and memory access traces, so it needs no reading of operating-system semantics; within its training environment it detects WannaCry reliably, at 94.29\% accuracy and 100\% recall, and the expanded 86-feature set pushes the fused F1-score past the 23-feature baseline, 87.50\% against 77.78\%, yet storage-based detection carries most of the load while temporal scoring and score-level fusion add interpretability and steadier calibration rather than classification gain, and because the internal anomaly scores already separate benign from ransomware executions (ROC-AUC up to 100\% under storage-heavy weighting) the real ceiling is not model capacity but where the decision threshold sits and whether it holds across environments, where the false-positive rate climbed to 75\% as unbounded features drifted by orders of magnitude, so future work should pursue adaptive per-environment thresholds, more robust feature scaling, larger and more varied evaluation, and a fusion rule that respects evidence showing up in only one channel.
+
+\secbreak
+\section*{Appendix A}
+\addcontentsline{toc}{section}{Appendix A}
+
+\begin{figure}[h]
+\centering
+% Replace the framebox below with the real screenshot once the LaTeX source is
+% pushed to GitHub, e.g.:
+%   \includegraphics[width=\columnwidth]{figures/latex_source_github.png}
+\fbox{\parbox[c][5cm][c]{0.9\columnwidth}{\centering Screenshot of the \texttt{latex\_source/} directory in the group's GitHub repository goes here.}}
+\caption{The \texttt{latex\_source/} directory pushed to the group's GitHub repository.}
+\label{fig:appendix}
+\end{figure}
+
+
+\secbreak
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
