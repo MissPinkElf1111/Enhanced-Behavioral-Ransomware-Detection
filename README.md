@@ -52,6 +52,7 @@ Benign storage and memory traces collected with our BitVisor-based collector (`c
 | `10_evaluate_detection.py` | Calibrate detection thresholds and calculate classification metrics | `performance/` |
 | `11_external_evaluation.py` | Evaluate external executions using saved models and thresholds, compare original and conservative detection rules, and report feature drift | `external_evaluation/` |
 | `sweep_weights.py` | Evaluate different storage/memory fusion weights without retraining the models | `weight_sweep/` |
+| `scripts/generate_figures.py` | Generate six evaluation figures using Matplotlib | `scripts/` (PNG figures) |
 | `collector/` | BitVisor-based collector for storage and memory access traces | Six CSV files per execution | 
 
 ### Supported Source Files
