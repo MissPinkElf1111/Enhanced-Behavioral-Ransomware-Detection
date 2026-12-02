@@ -54,6 +54,7 @@ Benign storage and memory traces collected with our BitVisor-based collector (`c
 | `sweep_weights.py` | Evaluate different storage/memory fusion weights without retraining the models | `weight_sweep/` |
 | `scripts/` | Python scripts for generating figures used in the report | Evaluation figures (PNG) |
 | `collector/` | BitVisor-based collector for storage and memory access traces | Six CSV files per execution | 
+| `latex_source/`| Contains LaTeX source files for the research paper | Compiled PDF |
 
 ### Supported Source Files
 
